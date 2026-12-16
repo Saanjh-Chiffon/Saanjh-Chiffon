@@ -150,17 +150,24 @@ section{padding:100px 0}
 .collections{display:grid;grid-template-columns:1fr 1fr;gap:22px}
 .collection{
   min-height:320px;padding:40px;display:flex;flex-direction:column;justify-content:end;
-  color:#fffaf5;border:1px solid rgba(185,154,104,.42)
+  color:#fffaf5;border:1px solid rgba(185,154,104,.42);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  position:relative;isolation:isolate;overflow:hidden;border-radius:2px;
+  transition:transform .25s ease,box-shadow .25s ease;
 }
-.collection:first-child{background:linear-gradient(135deg,#e5c7c0,#b88c83)}
-.collection:last-child{background:linear-gradient(135deg,#dfe4d8,#a9b29b)}
-.collection h3{font-size:36px;font-weight:400;margin:0 0 7px}
-.collection p{font:12px Arial,sans-serif;color:#6e625c}
+.collection:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(55,35,28,.16)}
+.collection:first-child{background-image:linear-gradient(135deg,#e5c7c0,#b88c83)}
+.collection:last-child{background-image:linear-gradient(135deg,#dfe4d8,#a9b29b)}
+.collection.has-banner{background-size:cover;background-position:center}
+.collection.has-banner::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,14,12,.04) 15%,rgba(20,14,12,.58) 100%);z-index:-1}
+.collection h3{font-size:36px;font-weight:400;margin:0 0 7px;text-shadow:0 2px 14px rgba(0,0,0,.28)}
+.collection p{font:12px Arial,sans-serif;color:#fffaf5;text-shadow:0 2px 10px rgba(0,0,0,.35);max-width:360px}
+@media(max-width:600px){.collection{min-height:250px;padding:25px}.collection h3{font-size:29px}}
 .newsletter{text-align:center;background:#fffdf9}
 .newsletter h2{font-size:44px;font-weight:400;color:var(--berry)}
 .newsletter p{color:var(--muted)}
 form{display:flex;max-width:530px;margin:25px auto}
-input{flex:1;border:1px solid var(--line);padding:16px;background:#fffdf9af8;font:13px Arial;outline:none}
+input{flex:1;border:1px solid var(--line);padding:16px;background:#fffdf9;font:13px Arial;outline:none}
 button{
   border:0;background:var(--berry);color:white;padding:0 23px;
   font:10px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase
@@ -541,6 +548,46 @@ button,a{ -webkit-tap-highlight-color:transparent }
 @media(max-width:560px){.products{grid-template-columns:1fr}.mini-grid{grid-template-columns:1fr 1fr}.trust-strip{grid-template-columns:1fr}.shop-toolbar{grid-template-columns:1fr}.shop-toolbar input{grid-column:auto}.mini-card img{height:160px}}
 
 .order-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:14px 0 4px}.order-step{text-align:center;font:10px Arial,sans-serif;color:#a0928b}.order-step i{display:block;width:12px;height:12px;border-radius:50%;border:1px solid #cdbeb7;background:#fff;margin:0 auto 5px}.order-step.active{color:var(--berry);font-weight:bold}.order-step.active i{background:var(--berry);border-color:var(--berry)}.order-progress.cancelled{display:block;color:#9a3f3f;font:bold 12px Arial,sans-serif}@media(max-width:520px){.order-step{font-size:8px}}
+
+
+/* Final responsive and accessibility safeguards */
+img{max-width:100%;}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent;}
+button:disabled{opacity:.6;cursor:not-allowed;}
+.product-slide,.mini-card img,.product-details-gallery img{background:#f4eee9;}
+@media(max-width:800px){
+  .container{width:min(100% - 32px,680px);}
+  section{padding:64px 0;}
+  .hero{min-height:auto;gap:28px;padding:42px 0 58px;}
+  .hero h1{font-size:clamp(46px,12vw,72px);}
+  .hero p{font-size:16px;}
+  .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .product-details-grid{grid-template-columns:1fr;gap:22px;padding:66px 16px 34px;}
+  .product-details-gallery{position:relative;top:auto;min-height:0;padding:12px;}
+  .product-details-gallery img{height:min(68vh,560px);}
+  .product-details-info{padding:8px 4px 24px;}
+  .product-details-info h2{font-size:34px;}
+  .product-reviews{padding:0 16px 48px;}
+  .product-review-list{grid-template-columns:1fr;}
+  .footer-grid{grid-template-columns:1fr;gap:18px;}
+  .story-grid{grid-template-columns:1fr;gap:24px;}
+  .story-card{min-height:260px;padding:28px;}
+  .collections{grid-template-columns:1fr;}
+  form{width:100%;padding:0 16px;}
+}
+@media(max-width:480px){
+  .products{grid-template-columns:1fr;}
+  .product-image{min-height:300px;}
+  .product-details-actions{grid-template-columns:1fr;}
+  .section-head h2,.newsletter h2{font-size:34px;}
+  #cart-button{right:12px!important;bottom:12px!important;padding:12px 16px!important;}
+  #cart-box{right:12px!important;bottom:68px!important;width:calc(100% - 24px)!important;max-width:none!important;}
+  #checkout-box{width:calc(100% - 24px)!important;max-width:none!important;padding:18px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto!important;}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}
+}
 
 </style>
 </head>
@@ -926,7 +973,7 @@ function escapeHtml(value){
   // Import the functions you need from the SDKs you need
   import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
   import { getStorage, ref as storageRef, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-storage.js";
-   import { getFirestore, collection, getDocs, query, where, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
+   import { getFirestore, collection, getDocs, getDoc, doc, query, where, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
   import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
     import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-functions.js";
   // TODO: Add SDKs for Firebase products that you want to use
@@ -952,7 +999,20 @@ function escapeHtml(value){
     const auth = getAuth(app);
     setPersistence(auth, browserLocalPersistence).catch((error) => console.error("Auth persistence setup failed:", error));
     let cart = [];
-try { cart = JSON.parse(localStorage.getItem("saanjh_cart") || "[]"); if (!Array.isArray(cart)) cart = []; } catch(e) { cart = []; }
+try {
+  const savedCart = JSON.parse(localStorage.getItem("saanjh_cart") || localStorage.getItem("cart") || "[]");
+  cart = Array.isArray(savedCart) ? savedCart.filter(item => {
+    return item && typeof item === "object" && String(item.id || item.productId || "").trim()
+      && Number.isFinite(Number(item.price)) && Number(item.price) >= 0
+      && Number.isInteger(Number(item.qty)) && Number(item.qty) > 0;
+  }).map(item => ({
+    id: String(item.id || item.productId),
+    name: String(item.name || item.Name || "Saree"),
+    price: Number(item.price),
+    qty: Number(item.qty),
+    stock: Math.max(0, Number(item.stock) || 0)
+  })) : [];
+} catch(e) { cart = []; }
 let isOrderSubmitting = false;
 let checkoutOrderKey = null;
     let currentUser = null;
@@ -1395,6 +1455,29 @@ function toggleWishlist(id){
   if(p) showSaanjhToast(isWishlisted(id) ? "Added to wishlist" : "Removed from wishlist");
 }
 window.toggleWishlist=toggleWishlist;
+async function loadHomepageBannerPhotos(){
+  try{
+    const snap = await getDoc(doc(db, "PRODUCTS", "SITE_BANNERS"));
+    if(!snap.exists()) return;
+    const banners = snap.data() || {};
+    const pairs = [
+      ["celebration", "celebrationUrl"],
+      ["everyday", "everydayUrl"]
+    ];
+    const cards = document.querySelectorAll("#collections .collection");
+    pairs.forEach(([kind, field], index) => {
+      const url = String(banners[field] || "").trim();
+      const card = cards[index];
+      if(!card || !url || !/^https:\/\//i.test(url)) return;
+      card.style.backgroundImage = `linear-gradient(180deg,rgba(20,14,12,.04) 15%,rgba(20,14,12,.58) 100%),url("${url.replace(/["\\\\]/g, "")}")`;
+      card.classList.add("has-banner");
+    });
+  }catch(error){
+    console.warn("Homepage banner photos could not be loaded:", error);
+  }
+}
+loadHomepageBannerPhotos();
+
 function populateCollectionFilter(){
   const select=document.getElementById("collection-filter"); if(!select) return;
   const current=select.value;
@@ -1754,6 +1837,9 @@ function addToCart(productId) {
   const existingItem = cart.find(item => item.id === productId);
 
   if (existingItem) {
+    existingItem.price = Number(product.price || 0);
+    existingItem.stock = stock;
+    existingItem.name = String(product.Name || existingItem.name || "Saree");
 
     if (existingItem.qty >= stock) {
       alert("Itni quantity stock me available nahi hai.");
@@ -1912,7 +1998,7 @@ function renderCart() {
         padding:12px 0;
       ">
 
-        <strong>${item.name}</strong>
+        <strong>${escapeHtml(item.name)}</strong>
 
         <div style="margin-top:8px;">
           ₹${item.price} × ${item.qty}
@@ -1926,7 +2012,8 @@ function renderCart() {
         ">
 
           <button 
-            onclick="changeCartQty('${item.id}', -1)"
+            onclick="changeCartQty('${escapeHtml(item.id)}', -1)"
+            aria-label="Decrease quantity of ${escapeHtml(item.name)}"
             style="padding:5px 10px;"
           >
             −
@@ -1935,7 +2022,8 @@ function renderCart() {
           <span>${item.qty}</span>
 
           <button 
-            onclick="changeCartQty('${item.id}', 1)"
+            onclick="changeCartQty('${escapeHtml(item.id)}', 1)"
+            aria-label="Increase quantity of ${escapeHtml(item.name)}"
             style="padding:5px 10px;"
           >
             +
@@ -2029,7 +2117,7 @@ function checkout() {
       id="customer-email"
       type="email"
       placeholder="Email Address"
-      value="${currentUser?.email || ""}"
+      value="${escapeHtml(currentUser?.email || "")}"
       style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box;"
     >
 
@@ -2146,10 +2234,38 @@ async function placeOrder() {
   const state = document.getElementById("customer-state").value.trim();
   const pincode = document.getElementById("customer-pincode").value.trim();
 
-  const paymentMethod = document.querySelector(
-    'input[name="payment-method"]:checked'
-  ).value;
+  const paymentMethodInput = document.querySelector('input[name="payment-method"]:checked');
+  const paymentMethod = paymentMethodInput?.value || "COD";
 
+  if (!Array.isArray(cart) || cart.length === 0) {
+    alert("Aapka cart empty hai. Please products dobara add karein.");
+    return;
+  }
+
+  // Refresh displayed price and stock from the latest catalogue before checkout.
+  let catalogueChanged = false;
+  for (const item of cart) {
+    const latest = productsData[item.id];
+    if (!latest) {
+      alert("Cart ka ek product ab available nahi hai. Please cart refresh karke dobara try karein.");
+      return;
+    }
+    const latestPrice = Number(latest.price);
+    const latestStock = Math.max(0, Number(latest.stock) || 0);
+    if (!Number.isFinite(latestPrice) || latestPrice < 0 || latestStock < item.qty) {
+      alert(`"${latest.Name || item.name}" ki required quantity ab stock mein available nahi hai.`);
+      return;
+    }
+    if (latestPrice !== item.price || latestStock !== item.stock || latest.Name !== item.name) catalogueChanged = true;
+    item.price = latestPrice;
+    item.stock = latestStock;
+    item.name = String(latest.Name || item.name);
+  }
+  if (catalogueChanged) {
+    renderCart();
+    alert("Product price ya stock update hua hai. Please updated cart check karke phir checkout karein.");
+    return;
+  }
 
   if (
     !name ||
@@ -2232,7 +2348,9 @@ if (paymentMethod === "COD") {
       );
 
       cart = [];
-      localStorage.removeItem("cart");
+      localStorage.removeItem("saanjh_cart");
+          localStorage.removeItem("cart");
+          checkoutOrderKey = null;
       closeCheckout();
       renderCart();
 
@@ -2326,7 +2444,9 @@ if (paymentMethod === "COD") {
           );
 
           cart = [];
+          localStorage.removeItem("saanjh_cart");
           localStorage.removeItem("cart");
+          checkoutOrderKey = null;
           closeCheckout();
           renderCart();
 
