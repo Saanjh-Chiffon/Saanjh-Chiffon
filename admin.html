@@ -364,12 +364,6 @@
   doc
 } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js";
   
-  import {
-  getStorage,
-  ref,
-  uploadBytes,
-  getDownloadURL
-} from "https://www.gstatic.com/firebasejs/12.4.0/firebase-storage.js";
 
   const firebaseConfig = {
 
@@ -397,8 +391,29 @@
   const auth = getAuth(app);
 
   const db = getFirestore(app);
+
+  // Cloudinary image hosting. Firebase Auth and Firestore stay in use.
+  const CLOUDINARY_CLOUD_NAME = "s86vwjxp";
+  const CLOUDINARY_UPLOAD_PRESET = "saanjh_products";
+
+  async function uploadProductImageToCloudinary(file) {
+    if (!file || !file.type || !file.type.startsWith("image/")) {
+      throw new Error("Please select a valid image file.");
+    }
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+    formData.append("folder", "saanjh-products");
+    const endpoint = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
+    const response = await fetch(endpoint, { method: "POST", body: formData });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.secure_url) {
+      throw new Error(result.error?.message || `Cloudinary upload failed (${response.status}). Check the unsigned preset name and settings.`);
+    }
+    return result.secure_url;
+  }
+
   
-  const storage = getStorage(app);
 
 
   window.login = async function(){
@@ -906,13 +921,7 @@ window.saveEditPanel = async function(){
 
       if(photoInput && photoInput.files && photoInput.files.length > 0){
         const file = photoInput.files[0];
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const storageRef = ref(
-          storage,
-          "products/" + id + "/" + Date.now() + "_replace_" + i + "_" + safeName
-        );
-        await uploadBytes(storageRef, file);
-        updatedImages.push(await getDownloadURL(storageRef));
+        updatedImages.push(await uploadProductImageToCloudinary(file));
       }else{
         updatedImages.push(oldUrl);
       }
@@ -924,13 +933,7 @@ window.saveEditPanel = async function(){
       const newFiles = Array.from(newFilesInput.files);
       for(let i = 0; i < newFiles.length; i++){
         const file = newFiles[i];
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const storageRef = ref(
-          storage,
-          "products/" + id + "/" + Date.now() + "_new_" + i + "_" + safeName
-        );
-        await uploadBytes(storageRef, file);
-        updatedImages.push(await getDownloadURL(storageRef));
+        updatedImages.push(await uploadProductImageToCloudinary(file));
       }
     }
 
@@ -999,14 +1002,7 @@ window.editProduct = window.openEditPanel;
       let images = [];
 
       for (const file of imageFiles) {
-
-        const imageRef = ref(
-          storage,
-          "products/" + Date.now() + "_" + file.name
-        );
-
-        await uploadBytes(imageRef, file);
-        const imageUrl = await getDownloadURL(imageRef);
+        const imageUrl = await uploadProductImageToCloudinary(file);
         images.push(imageUrl);
       }
 
