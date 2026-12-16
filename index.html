@@ -138,7 +138,12 @@ section{padding:100px 0}
 .story-grid{display:grid;grid-template-columns:1fr 1fr;gap:8%;align-items:center}
 .story-card{
   min-height:430px;background:rgba(255,255,255,.10);border:1px solid rgba(199,160,100,.35);
-  padding:55px;display:flex;align-items:center;justify-content:center;text-align:center
+  padding:55px;display:flex;align-items:center;justify-content:center;text-align:center;
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+.story-card.has-philosophy-photo .seal{
+  background:rgba(255,250,246,.82);backdrop-filter:blur(3px);
+  box-shadow:0 8px 30px rgba(35,20,16,.12);
 }
 .story-card .seal{
   width:150px;height:150px;border:1px solid var(--gold);border-radius:50%;
@@ -1465,6 +1470,14 @@ async function loadHomepageBannerPhotos(){
       ["everyday", "everydayUrl"]
     ];
     const cards = document.querySelectorAll("#collections .collection");
+    const philosophyUrl = String(banners.philosophyUrl || "").trim();
+    const philosophyCard = document.querySelector("#about-us .story-card");
+    if(philosophyCard && /^https:\/\//i.test(philosophyUrl)){
+      philosophyCard.style.backgroundImage = `linear-gradient(180deg,rgba(255,250,246,.08),rgba(45,30,27,.24)),url("${philosophyUrl.replace(/["\\\\]/g, "")}")`;
+      philosophyCard.style.backgroundSize = "cover";
+      philosophyCard.style.backgroundPosition = "center";
+      philosophyCard.classList.add("has-philosophy-photo");
+    }
     pairs.forEach(([kind, field], index) => {
       const url = String(banners[field] || "").trim();
       const card = cards[index];
