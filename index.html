@@ -2225,7 +2225,10 @@ if (paymentMethod === "COD") {
     );
 
     const orderResult = await createRazorpayOrder({
-      total: total,
+      items: cart.map((item) => ({
+        productId: item.id || item.productId,
+        qty: item.qty
+      })),
       clientOrderId: clientOrderId
     });
 
