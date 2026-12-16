@@ -780,8 +780,16 @@ window.openEditPanel = async function(id){
       p.borderWork || p.border || p.Border || "";
     document.getElementById("editProductOccasion").value =
       p.occasion || p.Occasion || "";
-    document.getElementById("editProductCollection").value =
-      p.collection === "Celebration" ? "Celebration" : "Everyday";
+    const collectionSelect = document.getElementById("editProductCollection");
+    const storedCollection = String(p.collection || "").trim();
+    const legacyCollection = storedCollection.toLowerCase() === "celebration"
+      ? [...collectionSelect.options].find(option => option.value.toLowerCase().startsWith("celebration"))
+      : storedCollection.toLowerCase() === "everyday"
+        ? [...collectionSelect.options].find(option => option.value.toLowerCase().startsWith("everyday"))
+        : null;
+    collectionSelect.value = [...collectionSelect.options].some(option => option.value === storedCollection)
+      ? storedCollection
+      : (legacyCollection?.value || collectionSelect.options[0]?.value || "");
     document.getElementById("editProductSareeLength").value =
       p.sareeLength || p.length || p.Length || "";
     document.getElementById("editProductBlouseDetails").value =
@@ -1123,7 +1131,11 @@ async function loadAdminOrders(prefetched){
   orders.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
   box.innerHTML='<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th>Payment</th><th>Action</th></tr></thead><tbody>'+orders.slice(0,50).map(o=>{
     const status=String(o.orderStatus||o.status||"Order received");
-    return `<tr><td><strong>${adminEsc(o.id)}</strong><br><small>${adminEsc(adminDate(o.createdAt))}</small></td><td>${adminEsc(o.name||o.customerName||"Customer")}<br><small>${adminEsc(o.email||"")}</small></td><td>₹${Number(o.total||0).toLocaleString("en-IN")}</td><td><span class="status-pill">${adminEsc(status)}</span></td><td>${adminEsc(o.paymentMethod||o.payment||"—")}</td><td><select onchange="updateAdminOrderStatus('${adminEsc(o.id)}',this.value)"><option>Order received</option><option>Confirmed</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select></td></tr>`;
+    const allowedStatuses = ["Order received","Confirmed","Shipped","Delivered","Cancelled"];
+    const statusOptions = [...new Set([...allowedStatuses, status])].map(value =>
+      `<option value="${adminEsc(value)}" ${value.toLowerCase() === status.toLowerCase() ? "selected" : ""}>${adminEsc(value)}</option>`
+    ).join("");
+    return `<tr><td><strong>${adminEsc(o.id)}</strong><br><small>${adminEsc(adminDate(o.createdAt))}</small></td><td>${adminEsc(o.name||o.customerName||"Customer")}<br><small>${adminEsc(o.email||"")}</small></td><td>₹${Number(o.total||0).toLocaleString("en-IN")}</td><td><span class="status-pill">${adminEsc(status)}</span></td><td>${adminEsc(o.paymentMethod||o.payment||"—")}</td><td><select onchange="updateAdminOrderStatus('${adminEsc(o.id)}',this.value)">${statusOptions}</select></td></tr>`;
   }).join('')+'</tbody></table></div>';
 }
 window.updateAdminOrderStatus=async function(id,status){
