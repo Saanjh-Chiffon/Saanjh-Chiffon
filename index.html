@@ -105,8 +105,9 @@ nav{
   left:50%;
   transform:translate(-50%,-50%);
 }
+.marquee{
   border-top:1px solid var(--line);border-bottom:1px solid var(--line);
-  padding:15px 0;overflow:hidden;background:#5a433a;color:#f5e7d5
+  padding:15px 0;overflow:hidden;background:#5a433a;color:#f5e7d5;
 }
 .marquee-inner{
   white-space:nowrap;font:10px Arial,sans-serif;letter-spacing:.3em;text-transform:uppercase
@@ -160,7 +161,7 @@ section{padding:100px 0}
 .newsletter h2{font-size:44px;font-weight:400;color:var(--berry)}
 .newsletter p{color:var(--muted)}
 form{display:flex;max-width:530px;margin:25px auto}
-input{flex:1;border:1px solid var(--line);padding:16px;background:#fffdf9af8;font:13px Arial;outline:none}
+input{flex:1;border:1px solid var(--line);padding:16px;background:#fffdf9;font:13px Arial;outline:none}
 button{
   border:0;background:var(--berry);color:white;padding:0 23px;
   font:10px Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase
@@ -1101,16 +1102,16 @@ async function loadCustomerOrders(){
 
       return `
         <div class="order-card">
-          <div class="order-card-title">Order #${d.id}</div>
-          <div class="order-card-meta">${date}</div>
+          <div class="order-card-title">Order #${escapeHtml(d.id)}</div>
+          <div class="order-card-meta">${escapeHtml(date)}</div>
           <div>
             ${items.length
-              ? items.map(i => `${i.name || "Item"} × ${i.qty || 1}`).join("<br>")
+              ? items.map(i => `${escapeHtml(i.name || "Item")} × ${Number(i.qty || 1)}`).join("<br>")
               : "Order items"}
           </div>
-          <div class="order-card-total">Total: ₹${o.total || 0}</div>
-          <div class="order-status">Status: <b>${status}</b></div>${orderProgress(status)}
-          <div class="order-card-meta">Payment: ${payment}</div>
+          <div class="order-card-total">Total: ₹${Number(o.total || 0).toLocaleString("en-IN")}</div>
+          <div class="order-status">Status: <b>${escapeHtml(status)}</b></div>${orderProgress(status)}
+          <div class="order-card-meta">Payment: ${escapeHtml(payment)}</div>
           ${String(status).trim().toLowerCase() === "delivered" ? `
           <button class="replacement-btn" type="button" onclick='openReplacement(${JSON.stringify(d.id)}, ${JSON.stringify(items)})'>Request Replacement</button>
           <div class="replacement-note">Available after delivery for wrong, damaged or defective items only.</div>` : ""}
@@ -1160,7 +1161,7 @@ function openReview(orderId, items){
   select.innerHTML=`<option value="">Select product</option>`+(Array.isArray(items)?items:[]).map((item,i)=>{
     const name=String(item?.name||item?.Name||"Product");
     const qty=Number(item?.qty||1);
-    return `<option value="${i}">${name} × ${qty}</option>`;
+    return `<option value="${i}">${escapeHtml(name)} × ${qty}</option>`;
   }).join("");
   document.getElementById("review-text").value="";
   setReviewRating(0);
@@ -1227,7 +1228,7 @@ async function openReplacement(orderId, items){
   select.innerHTML=`<option value="">Select product</option>` + (Array.isArray(items)?items:[]).map((item,i)=>{
     const name=String(item?.name||item?.Name||"Product");
     const qty=Number(item?.qty||1);
-    return `<option value="${i}">${name} × ${qty}</option>`;
+    return `<option value="${i}">${escapeHtml(name)} × ${qty}</option>`;
   }).join("");
   document.getElementById("replacement-details").value="";
   document.getElementById("replacement-reason").value="Wrong product received";
@@ -1654,7 +1655,7 @@ async function loadProductReviews(productId, productName){
       const stars="★".repeat(rating)+"☆".repeat(5-rating);
       const name=String(r.customerName||"Verified Customer");
       const text=String(r.review||"");
-      return `<article class="product-review-card"><div class="product-review-stars">${stars}</div><div class="product-review-name">${name}</div><div class="product-review-text">${text}</div></article>`;
+      return `<article class="product-review-card"><div class="product-review-stars">${stars}</div><div class="product-review-name">${escapeHtml(name)}</div><div class="product-review-text">${escapeHtml(text)}</div></article>`;
     }).join("");
   }catch(error){
     console.error("Product reviews load error:",error);
@@ -1873,7 +1874,7 @@ function renderCart() {
         padding:12px 0;
       ">
 
-        <strong>${item.name}</strong>
+        <strong>${escapeHtml(item.name)}</strong>
 
         <div style="margin-top:8px;">
           ₹${item.price} × ${item.qty}
@@ -1887,7 +1888,7 @@ function renderCart() {
         ">
 
           <button 
-            onclick="changeCartQty('${item.id}', -1)"
+            onclick="changeCartQty('${escapeHtml(item.id)}', -1)"
             style="padding:5px 10px;"
           >
             −
@@ -1896,7 +1897,7 @@ function renderCart() {
           <span>${item.qty}</span>
 
           <button 
-            onclick="changeCartQty('${item.id}', 1)"
+            onclick="changeCartQty('${escapeHtml(item.id)}', 1)"
             style="padding:5px 10px;"
           >
             +
@@ -2107,9 +2108,14 @@ async function placeOrder() {
   const state = document.getElementById("customer-state").value.trim();
   const pincode = document.getElementById("customer-pincode").value.trim();
 
-  const paymentMethod = document.querySelector(
+  const selectedPayment = document.querySelector(
     'input[name="payment-method"]:checked'
-  ).value;
+  );
+  if (!selectedPayment) {
+    alert("Please select a payment method.");
+    return;
+  }
+  const paymentMethod = selectedPayment.value;
 
 
   if (
@@ -2225,10 +2231,7 @@ if (paymentMethod === "COD") {
     );
 
     const orderResult = await createRazorpayOrder({
-      items: cart.map((item) => ({
-        productId: item.id || item.productId,
-        qty: item.qty
-      })),
+      total: total,
       clientOrderId: clientOrderId
     });
 
