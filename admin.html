@@ -236,6 +236,26 @@
     <div id="collectionManager" style="margin:14px 0;"></div>
 
     <hr>
+    <h2>Homepage Banner Photos</h2>
+    <p style="color:#6b5a55;line-height:1.6;">Yahan se homepage ke dono bade collection cards ke liye alag photos upload/change kar sakti hain. Ye product gallery se alag rahengi.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;">
+      <div style="border:1px solid #eadfd9;border-radius:14px;padding:14px;background:#fff;">
+        <strong>The Celebration Edit</strong>
+        <img id="celebrationBannerPreview" alt="Celebration banner preview" style="display:block;width:100%;height:150px;object-fit:cover;border-radius:10px;margin:10px 0;background:#f4e6e2;">
+        <input id="celebrationBannerFile" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="button" onclick="uploadCollectionBanner('celebration')" style="margin-top:8px;">Upload / Change Photo</button>
+        <small id="celebrationBannerStatus" style="display:block;color:#777;margin-top:6px;">No custom photo uploaded yet.</small>
+      </div>
+      <div style="border:1px solid #eadfd9;border-radius:14px;padding:14px;background:#fff;">
+        <strong>The Everyday Edit</strong>
+        <img id="everydayBannerPreview" alt="Everyday banner preview" style="display:block;width:100%;height:150px;object-fit:cover;border-radius:10px;margin:10px 0;background:#e8eee3;">
+        <input id="everydayBannerFile" type="file" accept="image/jpeg,image/png,image/webp">
+        <button type="button" onclick="uploadCollectionBanner('everyday')" style="margin-top:8px;">Upload / Change Photo</button>
+        <small id="everydayBannerStatus" style="display:block;color:#777;margin-top:6px;">No custom photo uploaded yet.</small>
+      </div>
+    </div>
+
+    <hr>
 
     <h2>Products</h2>
 <p class="muted-note">Only products with a real product name are published to the storefront. Use Edit/Delete to keep the live catalogue clean.</p>
@@ -397,8 +417,12 @@
   const CLOUDINARY_UPLOAD_PRESET = "saanjh_products";
 
   async function uploadProductImageToCloudinary(file) {
-    if (!file || !file.type || !file.type.startsWith("image/")) {
-      throw new Error("Please select a valid image file.");
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!file || !allowedTypes.includes(file.type)) {
+      throw new Error("Please choose a JPG, PNG or WEBP image.");
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error("Each photo must be 8 MB or smaller. Please compress large photos and try again.");
     }
     const formData = new FormData();
     formData.append("file", file);
@@ -468,6 +492,7 @@
         .style.display = "block";
 
       refreshCollectionSelects();
+      loadCollectionBanners();
       loadProducts();
       loadAdminDashboard();
 
@@ -588,6 +613,55 @@
 
   }
 
+
+const DEFAULT_BANNER_BACKGROUNDS = {
+  celebration: "linear-gradient(135deg,#e5c7c0,#b88c83)",
+  everyday: "linear-gradient(135deg,#dfe4d8,#a9b29b)"
+};
+
+async function loadCollectionBanners(){
+  try{
+    const snap = await getDoc(doc(db, "PRODUCTS", "SITE_BANNERS"));
+    const data = snap.exists() ? snap.data() : {};
+    for(const key of ["celebration","everyday"]){
+      const preview = document.getElementById(key + "BannerPreview");
+      const status = document.getElementById(key + "BannerStatus");
+      const url = String(data[key + "Url"] || "");
+      if(preview){
+        preview.src = url || "";
+        preview.style.display = url ? "block" : "none";
+      }
+      if(status) status.textContent = url ? "Current banner photo saved." : "No custom photo uploaded yet.";
+    }
+  }catch(error){
+    console.warn("Could not load homepage banner photos:", error);
+  }
+}
+
+window.uploadCollectionBanner = async function(kind){
+  if(!["celebration","everyday"].includes(kind)) return;
+  const fileInput = document.getElementById(kind + "BannerFile");
+  const status = document.getElementById(kind + "BannerStatus");
+  const preview = document.getElementById(kind + "BannerPreview");
+  const file = fileInput?.files?.[0];
+  if(!file){ alert("Pehle banner photo select kijiye."); return; }
+  if(status) status.textContent = "Uploading photo...";
+  try{
+    const url = await uploadProductImageToCloudinary(file);
+    await setDoc(doc(db, "PRODUCTS", "SITE_BANNERS"), {
+      [kind + "Url"]: url,
+      updatedAt: new Date().toISOString()
+    }, {merge:true});
+    if(preview){ preview.src = url; preview.style.display = "block"; }
+    if(status) status.textContent = "Photo uploaded and saved successfully.";
+    fileInput.value = "";
+    alert("Banner photo successfully save ho gayi ✅");
+  }catch(error){
+    console.error("Banner upload failed:", error);
+    if(status) status.textContent = "Upload failed. Please try again.";
+    alert("Banner photo upload nahi hui.\n\n" + error.message);
+  }
+};
 
 async function getCollectionDefinitions(){
   const metadataRef = doc(db, "PRODUCTS", "COLLECTIONS_META");
@@ -884,8 +958,8 @@ window.saveEditPanel = async function(){
   const fabric = document.getElementById("editProductFabric").value.trim() || "Chiffon";
   const fileInput = document.getElementById("editProductImages");
 
-  if(!name || !Number.isFinite(price) || price < 0 || !Number.isFinite(stock) || stock < 0){
-    alert("Product name, price aur stock sahi fill karo.");
+  if(!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0){
+    alert("Product name, valid price aur whole-number stock quantity fill karein.");
     return;
   }
 
@@ -937,6 +1011,9 @@ window.saveEditPanel = async function(){
       }
     }
 
+    if(updatedImages.length > 6){
+      throw new Error("Ek product ke liye maximum 6 photos allowed hain.");
+    }
     images = updatedImages;
     const image = images[0] || "";
 
@@ -992,13 +1069,22 @@ window.editProduct = window.openEditPanel;
 
     const imageFiles = document.getElementById("productImage").files;
 
-    if(!name || !price || stock < 0){
-      alert("Product details complete karo.");
+    const addButton = document.querySelector('button[onclick="addProduct()"]');
+    if(!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0){
+      alert("Product name, valid price aur whole-number stock quantity fill karein.");
+      return;
+    }
+    if(!imageFiles || imageFiles.length === 0){
+      alert("Please product ki kam se kam ek photo select karein.");
+      return;
+    }
+    if(imageFiles.length > 6){
+      alert("Ek product ke liye maximum 6 photos select karein.");
       return;
     }
 
     try{
-
+      if(addButton){ addButton.disabled = true; addButton.textContent = "Uploading photos…"; }
       let images = [];
 
       for (const file of imageFiles) {
@@ -1047,14 +1133,13 @@ window.editProduct = window.openEditPanel;
       loadProducts();
 
     }catch(error){
-
       console.error(error);
-
       alert(
         "Product add nahi hua ❌\n\n" +
-        error.message
+        (error?.message || "Please try again.")
       );
-
+    }finally{
+      if(addButton){ addButton.disabled = false; addButton.textContent = "Add Product"; }
     }
 
   };
